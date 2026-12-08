@@ -1,0 +1,24 @@
+# Executables
+*.exe
+*.out
+*.app
+
+# Build directories & intermediate files
+[Bb]uild/
+[Bb]in/
+[Oo]bj/
+*.o
+*.obj
+*.pch
+
+# IDE & Editor files
+.vscode/
+.vs/
+*.vcxproj*
+*.sln
+.idea/
+*.user
+
+# Operating System Files
+.DS_Store
+Thumbs.db

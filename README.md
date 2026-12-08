@@ -1,2 +1,30 @@
 # Nhom1C-
-Nhom1 môn C++
+Nhom1 môn C++ — Smart Library & Resource Management System (OOP C++, Chủ đề 4)
+
+## Cấu trúc thư mục
+```
+include/   Header (.h) của các lớp
+src/       Mã nguồn (.cpp), main.cpp
+data/      Tệp dữ liệu CSV/Text (Persistence)
+```
+
+## Biên dịch & chạy
+```bash
+g++ -std=c++17 -Wall -Wextra -Iinclude src/*.cpp -o SmartLibrary
+./SmartLibrary
+```
+
+## Trạng thái tích hợp module
+| Module | Nhánh | Trạng thái trong ConsoleUI |
+| --- | --- | --- |
+| TV1 Resource (Book, EBook, Journal) | feature/resource-hierarchy | Chờ code (menu 1 placeholder) |
+| TV2 Member (AbstractMember, Student, Faculty) | feature/member-hierarchy | Đã nối (menu 2) |
+| TV3 Borrow/Return (LoanRecord, Fine) | feature/borrow-return-engine | Đã nối (menu 3) |
+| TV4 Search & Reservation (ReservationQueue) | feature/search-queue-system | Đã nối đặt trước; Search chờ code |
+| TV5 Persistence & Analytics | feature/persistence-storage | Thống kê đã nối; Save/Load chờ code |
+
+## Quy trình Git
+1. Rẽ nhánh `feature/...` từ `main`, commit rõ ràng, push lên nhánh của mình.
+2. Tạo Pull Request vào `main`, gán Hà Bảo Ân làm Reviewer.
+3. PR phải biên dịch được (0 warning/error) và tuân thủ OOP (không dùng struct, có kế thừa/đa hình, đóng gói).
+4. Không push trực tiếp vào `main`.

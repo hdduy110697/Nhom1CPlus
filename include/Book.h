@@ -5,8 +5,8 @@
 class Book : public AbstractLibraryResource
 {
 public:
-    Book(std::string id, std::string title, std::string author, int year,
-        std::string genre, int copies, std::string isbn);
+    Book(const std::string& id, const std::string& title, const std::string& author, int year,
+        const std::string& genre, int copies, const std::string& isbn);
 
     const char* getResourceType() const override { return "Book"; }
     void displayInfo(std::ostream& out) const override;

@@ -5,8 +5,8 @@
 class EBook : public AbstractLibraryResource
 {
 public:
-    EBook(std::string id, std::string title, std::string author, int year,
-        std::string genre, int copies, std::string isbn, double fileSizeMB);
+    EBook(const std::string& id, const std::string& title, const std::string& author, int year,
+        const std::string& genre, int copies, const std::string& isbn, double fileSizeMB);
 
     const char* getResourceType() const override { return "EBook"; }
     void displayInfo(std::ostream& out) const override;

@@ -20,14 +20,13 @@ public:
     bool getIsAvailable() const { return availableCopies > 0; }
     unsigned long long getBorrowCount() const { return borrowCount; }
 
-    // Each successful checkout or return changes inventory by one copy.
-    // LoanManager records successful loans separately via incrementBorrowCount().
+    // true: tra mot ban, false: muon mot ban.
     void setIsAvailable(bool returningCopy);
     void incrementBorrowCount() { ++borrowCount; }
 
 protected:
-    AbstractLibraryResource(std::string id, std::string title, std::string author,
-                            int year, std::string genre, int copies);
+    AbstractLibraryResource(const std::string& id, const std::string& title, const std::string& author,
+                            int year, const std::string& genre, int copies);
     void displayCommonInfo(std::ostream& out) const;
     static void requireText(const std::string& value, const char* field);
 

@@ -1,15 +1,13 @@
 #include "Book.h"
 
 #include <ostream>
-#include <utility>
 
-Book::Book(std::string id, std::string title, std::string author, int year,
-        std::string genre, int copies, std::string isbn)
-    : AbstractLibraryResource(std::move(id), std::move(title), std::move(author),
-                              year, std::move(genre), copies),
-      isbn(std::move(isbn))
+Book::Book(const std::string& id, const std::string& title, const std::string& author, int year,
+        const std::string& genre, int copies, const std::string& isbn)
+    : AbstractLibraryResource(id, title, author, year, genre, copies),
+      isbn(isbn)
 {
-    requireText(this->isbn, "ISBN");
+    requireText(isbn, "ISBN");
 }
 
 void Book::displayInfo(std::ostream& out) const

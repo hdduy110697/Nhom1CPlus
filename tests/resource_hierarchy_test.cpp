@@ -3,29 +3,28 @@
 #include "Journal.h"
 
 #include <cassert>
-#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
 
 int main()
 {
-    std::vector<std::unique_ptr<AbstractLibraryResource>> resources;
-    resources.push_back(std::make_unique<Book>("B1", "Algorithms", "An", 2020, "CS", 2, "97801"));
-    resources.push_back(std::make_unique<EBook>("E1", "Networks", "Bao", 2021, "CS", 1, "97802", 3.5));
-    resources.push_back(std::make_unique<Journal>("J1", "Computing", "Chi", 2022, "CS", 0, "1234-5679"));
+    Book book("B1", "Algorithms", "An", 2020, "CS", 2, "97801");
+    EBook ebook("E1", "Networks", "Bao", 2021, "CS", 1, "97802", 3.5);
+    Journal journal("J1", "Computing", "Chi", 2022, "CS", 0, "1234-5679");
 
+    // Cung goi displayInfo qua lop cha, moi loai hien thi thong tin rieng.
+    std::vector<AbstractLibraryResource*> resources = {&book, &ebook, &journal};
     std::ostringstream out;
-    for (const auto& resource : resources)
+    for (const AbstractLibraryResource* resource : resources)
         resource->displayInfo(out);
     assert(out.str().find("Book [B1]") != std::string::npos);
     assert(out.str().find("EBook [E1]") != std::string::npos);
     assert(out.str().find("3.5 MB") != std::string::npos);
     assert(out.str().find("Journal [J1]") != std::string::npos);
     assert(out.str().find("ISSN: 1234-5679") != std::string::npos);
-    assert(!resources[2]->getIsAvailable());
+    assert(!journal.getIsAvailable());
 
-    auto& book = *resources.front();
     for (int i = 0; i < 2; ++i)
     {
         assert(book.getIsAvailable());

@@ -2,17 +2,16 @@
 
 #include <ostream>
 #include <stdexcept>
-#include <utility>
 
-AbstractLibraryResource::AbstractLibraryResource(std::string id, std::string title,
-        std::string author, int year, std::string genre, int copies)
-    : id(std::move(id)), title(std::move(title)), author(std::move(author)),
-      year(year), genre(std::move(genre)), totalCopies(copies), availableCopies(copies)
+AbstractLibraryResource::AbstractLibraryResource(const std::string& id, const std::string& title,
+        const std::string& author, int year, const std::string& genre, int copies)
+    : id(id), title(title), author(author),
+      year(year), genre(genre), totalCopies(copies), availableCopies(copies)
 {
-    requireText(this->id, "ID");
-    requireText(this->title, "Title");
-    requireText(this->author, "Author");
-    requireText(this->genre, "Genre");
+    requireText(id, "ID");
+    requireText(title, "Title");
+    requireText(author, "Author");
+    requireText(genre, "Genre");
     if (year <= 0 || copies < 0)
         throw std::invalid_argument("Year must be positive and copies nonnegative");
 }
@@ -25,12 +24,18 @@ void AbstractLibraryResource::requireText(const std::string& value, const char* 
 
 void AbstractLibraryResource::setIsAvailable(bool returningCopy)
 {
-    if (returningCopy && availableCopies < totalCopies)
+    if (returningCopy)
+    {
+        if (availableCopies == totalCopies)
+            throw std::logic_error("Tat ca cac ban da duoc tra");
         ++availableCopies;
-    else if (!returningCopy && availableCopies > 0)
-        --availableCopies;
+    }
     else
-        throw std::logic_error("Invalid copy inventory transition");
+    {
+        if (availableCopies == 0)
+            throw std::logic_error("Da het ban de muon");
+        --availableCopies;
+    }
 }
 
 void AbstractLibraryResource::displayCommonInfo(std::ostream& out) const

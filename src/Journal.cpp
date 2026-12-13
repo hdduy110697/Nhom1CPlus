@@ -1,15 +1,13 @@
 #include "Journal.h"
 
 #include <ostream>
-#include <utility>
 
-Journal::Journal(std::string id, std::string title, std::string author, int year,
-        std::string genre, int copies, std::string issn)
-    : AbstractLibraryResource(std::move(id), std::move(title), std::move(author),
-                              year, std::move(genre), copies),
-      issn(std::move(issn))
+Journal::Journal(const std::string& id, const std::string& title, const std::string& author, int year,
+        const std::string& genre, int copies, const std::string& issn)
+    : AbstractLibraryResource(id, title, author, year, genre, copies),
+      issn(issn)
 {
-    requireText(this->issn, "ISSN");
+    requireText(issn, "ISSN");
 }
 
 void Journal::displayInfo(std::ostream& out) const

@@ -9,6 +9,7 @@
 #include "AbstractMember.h"
 #include "LoanRecord.h"
 #include "ReservationQueue.h"
+#include "FineCalculator.h"
 
 class ConsoleUI
 {
@@ -40,6 +41,7 @@ private:
     std::vector<std::unique_ptr<AbstractMember>> members; // Module TV2
     std::vector<LoanRecord> loans;                        // Module TV3
     ReservationQueue reservations;                        // Module TV4
+    FineCalculator fineCalculator;                        // Module TV5
     int nextLoanNumber;
     double totalFinesCollected;
 

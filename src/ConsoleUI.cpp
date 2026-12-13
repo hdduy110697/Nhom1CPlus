@@ -12,7 +12,7 @@
 const double ConsoleUI::FINE_PER_DAY = 5000.0;
 const int ConsoleUI::EXTEND_DAYS = 7;
 
-ConsoleUI::ConsoleUI() : nextLoanNumber(1), totalFinesCollected(0.0) {}
+ConsoleUI::ConsoleUI() : fineCalculator(FINE_PER_DAY), nextLoanNumber(1), totalFinesCollected(0.0) {}
 
 // =====================================================================
 //  Vong lap chinh
@@ -451,8 +451,9 @@ void ConsoleUI::returnResource()
     int lateDays = daysBetween(loan->getDueDate(), returnDate);
     if (lateDays > 0)
     {
-        double multiplier = (m != nullptr) ? m->getFineMultiplier() : 1.0;
-        double fine = lateDays * FINE_PER_DAY * multiplier;
+        // Da hinh: he so phat lay tu AbstractMember::getFineMultiplier() cua tung loai doc gia
+        double fine = (m != nullptr) ? fineCalculator.calculateFine(lateDays, m)
+                                     : fineCalculator.calculateFine(lateDays);
         totalFinesCollected += fine;
         std::cout << "\n[!] Tre han " << lateDays << " ngay. Tien phat: "
                   << std::fixed << std::setprecision(0) << fine << " VND\n";

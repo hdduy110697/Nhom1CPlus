@@ -10,7 +10,9 @@ class StudentMember: public AbstractMember {
 					   const std::string& name,
 					   const std::string& email);
 		~StudentMember() = default;
-		//Inherit Virtual interface
+		//Inherit Virtual interface from AbstractMember.h
 		int getMaxBorrowLimit() const override;
 		double getFineMultiplier() const override;
+		int getLoanPeriodDays() const override;
+		std::string getMemberType() const override;
 };

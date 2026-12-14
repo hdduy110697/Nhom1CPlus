@@ -1,6 +1,8 @@
 #pragma once
-#include <string>
-#include <vector>
+#include <iostream>
+#include <cmath>
+#include <iomanip>
+#include <algorithm>
 
 //Create Base class "AbstractMember" include 4 properties "memberID", "name", "email", "borrowedResourcesCount" and 2 Virtual interface "getMaxBorrowLimit" and "getFineMultiplier"
 class AbstractMember {

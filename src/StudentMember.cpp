@@ -1,3 +1,7 @@
+#include <iostream>
+#include <cmath>
+#include <iomanip>
+#include <algorithm>
 #include "StudentMember.h"
 
 // ===================== StudentMember =====================

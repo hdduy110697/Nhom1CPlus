@@ -1,4 +1,8 @@
 #pragma once
+#include <iostream>
+#include <cmath>
+#include <iomanip>
+#include <algorithm>
 #include "AbstractMember.h"
 
 //Create child class "StudentMember"

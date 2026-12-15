@@ -6,9 +6,7 @@
 #include <iostream>
 #include "LoanRecord.h"
 
-// Forward declarations giup doc lap voi module TV1 (AbstractLibraryResource)
-// va tranh phu thuoc vong voi AbstractMember (TV2) & ReservationQueue (TV4)
-class AbstractLibraryResource;
+// Forward declarations giup doc lap hoan toan voi TV1, TV2, TV4
 class AbstractMember;
 class ReservationQueue;
 
@@ -17,7 +15,7 @@ private:
     std::vector<LoanRecord> loanRecords;
     int recordCounter;
 
-    // Sinh ma phieu muon tu dong theo quy uoc ConsoleUI (VD: PM001, PM002...)
+    // Sinh ma phieu muon tu dong theo quy uoc PMxxx (VD: PM001, PM002...)
     std::string generateNextRecordId();
 
 public:
@@ -26,31 +24,31 @@ public:
 
     // Nghiep vu muon tai nguyen:
     // - Kiem tra member->canBorrow()
-    // - Kiem tra trang thai kha dung cua tai nguyen (resource->getIsAvailable())
+    // - Kiem tra tai nguyen co dang bi muon hay khong (isResourceOnLoan)
     // - Kiem tra hang cho dat truoc (ReservationQueue): chi uu tien nguoi dung dau hang
-    // - Tao LoanRecord voi ma PMxxx, cap nhat trang thai tai nguyen & member->increaseBorrowed()
+    // - Tao LoanRecord moi, goi member->increaseBorrowed()
     bool borrowResource(AbstractMember* member,
-                        AbstractLibraryResource* resource,
+                        const std::string& resourceId,
                         const std::string& borrowDate,
                         const std::string& dueDate,
-                        ReservationQueue* reservationQueue = NULL);
+                        ReservationQueue* reservationQueue = nullptr);
 
     // Nghiep vu tra tai nguyen:
-    // - Cap nhat trang thai da tra va ngay tra tren LoanRecord
-    // - Tra lai trang thai kha dung cho tai nguyen & goi member->decreaseBorrowed()
-    // - Kiem tra hang cho ReservationQueue: neu co nguoi dang doi thi thong bao nguoi tiep theo
+    // - Xac thuc recordId ton tai va chua tra
+    // - Kiem tra rang buoc member (neu truyen vao) phai khop voi record->getMemberId()
+    // - Cap nhat trang thai da tra, ngay tra va goi member->decreaseBorrowed()
+    // - Thong bao cho nguoi tiep theo trong ReservationQueue (neu co)
     bool returnResource(const std::string& recordId,
                         AbstractMember* member,
-                        AbstractLibraryResource* resource,
                         const std::string& returnDate,
-                        ReservationQueue* reservationQueue = NULL);
+                        ReservationQueue* reservationQueue = nullptr);
 
     // Gia han phieu muon
     bool extendLoan(const std::string& recordId,
                     const std::string& newDueDate,
-                    const ReservationQueue* reservationQueue = NULL);
+                    const ReservationQueue* reservationQueue = nullptr);
 
-    // Truy van & Ho tro luu tru
+    // Truy van & Ho tro luu tru (StorageService)
     LoanRecord* findRecordById(const std::string& recordId);
     bool isResourceOnLoan(const std::string& resourceId) const;
     std::vector<LoanRecord> getActiveLoansByMember(const std::string& memberId) const;

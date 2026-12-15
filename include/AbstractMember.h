@@ -9,7 +9,7 @@ class AbstractMember {
 		std::string name;
 		std::string email;
 		int borrowedResourcesCount;
-	
+
 	public:
 		//Create Constructor
 		AbstractMember(const std::string& memberID,
@@ -17,13 +17,13 @@ class AbstractMember {
 					   const std::string& email);
 		virtual ~AbstractMember() = default;
 
-		//Getters (needed for ReservationQueue and ConsoleUI)
+		//Getters (can cho ReservationQueue va ConsoleUI)
 		std::string getMemberID() const;
 		std::string getName() const;
 		std::string getEmail() const;
 		int getBorrowedResourcesCount() const;
 
-		//Update borrowed resources
+		//Cap nhat so tai nguyen dang muon
 		bool canBorrow() const;
 		void increaseBorrowed();
 		void decreaseBorrowed();

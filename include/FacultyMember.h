@@ -1,20 +1,13 @@
 #pragma once
-#include <iostream>
-#include <cmath>
-#include <iomanip>
-#include <algorithm>
 #include "AbstractMember.h"
 
-//Create child class "FacultyMember"
-class FacultyMember: public AbstractMember {
-	
+// Doc gia Giang vien: muon toi da 10 tai nguyen, 30 ngay, phat 50%
+class FacultyMember : public AbstractMember {
 	public:
-		//Create Constructor
-		FacultyMember( const std::string& memberID,
-					   const std::string& name,
-					   const std::string& email);
-		~FacultyMember() = default;
-		//Inherit Virtual interface from AbstractMember.h
+		FacultyMember(const std::string& memberID,
+					  const std::string& name,
+					  const std::string& email);
+
 		int getMaxBorrowLimit() const override;
 		double getFineMultiplier() const override;
 		int getLoanPeriodDays() const override;

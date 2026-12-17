@@ -8,7 +8,7 @@
 
 #include "AbstractLibraryResource.h"
 #include "AbstractMember.h"
-#include "LoanRecord.h"
+#include "LoanManager.h"
 #include "ReservationQueue.h"
 #include "FineCalculator.h"
 #include "StorageService.h"
@@ -42,12 +42,11 @@ private:
     // ---------- Du lieu tich hop tu cac Module ----------
     std::vector<std::unique_ptr<AbstractLibraryResource>> resources; // Module TV1
     std::vector<std::unique_ptr<AbstractMember>> members; // Module TV2
-    std::vector<LoanRecord> loans;                        // Module TV3
+    LoanManager loanManager;                              // Module TV3
     ReservationQueue reservations;                        // Module TV4
     FineCalculator fineCalculator;                        // Module TV5
     StorageService storage;                               // Module TV5
     bool syncedWithFile; // da luu hoac tai trong phien nay
-    int nextLoanNumber;
     double totalFinesCollected;
 
     // ---------- Hien thi ----------
@@ -94,8 +93,6 @@ private:
     // ---------- Tra cuu noi bo ----------
     AbstractLibraryResource *findResource(const std::string &resourceId) const;
     AbstractMember *findMember(const std::string &memberId) const;
-    LoanRecord *findLoan(const std::string &recordId);
-    bool isResourceOnLoan(const std::string &resourceId) const;
 
     // ---------- Xu ly ngay thang (dd/mm/yyyy) ----------
     static std::string todayString();

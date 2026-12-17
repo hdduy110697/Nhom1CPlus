@@ -1,4 +1,5 @@
 #include "ConsoleUI.h"
+#include "AnalyticsReport.h"
 #include "Book.h"
 #include "EBook.h"
 #include "Journal.h"
@@ -18,6 +19,7 @@ namespace
 {
 const int MAX_YEAR = 2100;
 const double MIN_FILE_SIZE_MB = 0.01;
+const int TOP_RESOURCES = 5; // so tai nguyen hien trong bang muon nhieu nhat
 const char *const DATA_FILE = "data/library.csv";
 }
 
@@ -834,26 +836,33 @@ void ConsoleUI::analyticsAndStorageMenu()
 
 void ConsoleUI::showStatistics() const
 {
-    int active = 0, returned = 0, overdue = 0;
+    int overdue = 0;
     std::string today = todayString();
     for (const LoanRecord &loan : loans)
-    {
-        if (loan.getIsReturned())
-            returned++;
-        else
-        {
-            active++;
-            if (daysBetween(loan.getDueDate(), today) > 0)
-                overdue++;
-        }
-    }
+        if (!loan.getIsReturned() && daysBetween(loan.getDueDate(), today) > 0)
+            overdue++;
+
     std::cout << "\n  Tong so doc gia        : " << members.size()
               << "\n  Tong so luot muon      : " << loans.size()
-              << "\n    - Dang muon          : " << active
-              << "\n    - Da tra             : " << returned
+              << "\n    - Dang muon          : " << AnalyticsReport::countActiveLoans(loans)
+              << "\n    - Da tra             : " << AnalyticsReport::countReturnedLoans(loans)
               << "\n    - Qua han (chua tra) : " << overdue
               << "\n  Doanh thu phi phat     : " << std::fixed << std::setprecision(0)
               << totalFinesCollected << " VND\n";
+
+    std::cout << "\n  TAI NGUYEN MUON NHIEU NHAT (toi da " << TOP_RESOURCES << "):\n";
+    const auto topResources = AnalyticsReport::getTopBorrowedResources(loans, TOP_RESOURCES);
+    if (topResources.empty())
+        std::cout << "  (Chua co luot muon nao)\n";
+    int rank = 1;
+    for (const auto &entry : topResources)
+    {
+        // Phieu cu van con sau khi tai nguyen bi xoa
+        const AbstractLibraryResource *resource = findResource(entry.first);
+        std::cout << "  " << rank++ << ". [" << entry.first << "] "
+                  << (resource != nullptr ? resource->getTitle() : "(da xoa)")
+                  << " - " << entry.second << " luot\n";
+    }
 }
 
 void ConsoleUI::saveData()

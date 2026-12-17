@@ -51,15 +51,13 @@ bool LoanManager::borrowResource(AbstractMember* member,
         return false;
     }
 
-    // 3. Neu co hang cho, chi nguoi dung dau hang moi duoc muon
-    if (reservationQueue != nullptr && !reservationQueue->isEmpty(resourceId)) {
-        AbstractMember* firstInLine = reservationQueue->peek(resourceId);
-        if (firstInLine != nullptr && firstInLine->getMemberID() != member->getMemberID()) {
-            std::cout << " [!] Tai nguyen dang duoc giu cho doc gia "
-                      << firstInLine->getMemberID() << " (dau hang cho).\n";
+    // 3. Ban ranh duoc giu cho nhung nguoi dau hang cho; nguoi khac chi muon duoc ban du
+    if (reservationQueue != nullptr) {
+        if (!reservationQueue->canTakeCopy(resourceId, member->getMemberID(), resource->getAvailableCopies())) {
+            std::cout << " [!] Cac ban con lai dang duoc giu cho nguoi dat truoc.\n";
             return false;
         }
-        reservationQueue->dequeue(resourceId);
+        reservationQueue->remove(resourceId, member->getMemberID());
     }
 
     // 4. Tao phieu muon moi theo quy uoc PMxxx
@@ -122,9 +120,10 @@ bool LoanManager::returnResource(const std::string& recordId,
 
     std::cout << "\n[OK] Da ghi nhan tra tai nguyen cho phieu " << recordId << ".\n";
 
-    // 3. Thong bao cho nguoi tiep theo trong hang cho (neu co)
-    if (reservationQueue != nullptr && !reservationQueue->isEmpty(record->getResourceId())) {
-        AbstractMember* nextMember = reservationQueue->peek(record->getResourceId());
+    // 3. Thong bao cho nguoi vua den luot: them ban ranh thu N thi den nguoi thu N
+    if (reservationQueue != nullptr) {
+        const AbstractMember* nextMember = reservationQueue->peek(record->getResourceId(),
+                                                                  resource->getAvailableCopies() - 1);
         if (nextMember != nullptr) {
             std::cout << "[Thong bao] Tai nguyen " << record->getResourceId()
                       << " da san sang cho doc gia " << nextMember->getName()
@@ -151,7 +150,12 @@ bool LoanManager::extendLoan(const std::string& recordId,
         std::cout << " [Loi] Tai nguyen dang co nguoi dat truoc, khong the gia han.\n";
         return false;
     }
+    if (record->getExtensionCount() >= MAX_EXTENSIONS) {
+        std::cout << " [Loi] Moi phieu chi duoc gia han toi da " << MAX_EXTENSIONS << " lan.\n";
+        return false;
+    }
     record->setDueDate(newDueDate);
+    record->setExtensionCount(record->getExtensionCount() + 1);
     std::cout << "\n[OK] Da gia han phieu " << recordId << ". Han tra moi: " << newDueDate << "\n";
     return true;
 }

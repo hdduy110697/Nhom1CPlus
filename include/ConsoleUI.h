@@ -31,7 +31,6 @@ public:
     static double getDoubleInput(const std::string &prompt, double minVal = 0.0, double maxVal = 1e12);
     static std::string getStringInput(const std::string &prompt);
     static std::string getDateInput(const std::string &prompt, bool allowEmptyAsToday = true);
-    static void clearBuffer();
     static void clearScreen();
     static void pauseScreen();
 
@@ -46,7 +45,8 @@ private:
     ReservationQueue reservations;                        // Module TV4
     FineCalculator fineCalculator;                        // Module TV5
     StorageService storage;                               // Module TV5
-    bool syncedWithFile; // da luu hoac tai trong phien nay
+    bool syncedWithFile;    // da luu hoac tai trong phien nay
+    bool hasUnsavedChanges; // co thay doi chua luu ra tep
     double totalFinesCollected;
 
     // ---------- Hien thi ----------
@@ -81,6 +81,7 @@ private:
 
     // ---------- Chuc nang Dat truoc ----------
     void reserveResource();
+    void cancelReservation();
     void showReservationQueue() const;
 
     // ---------- Thong ke ----------
@@ -89,6 +90,7 @@ private:
     // ---------- Luu tru ----------
     void saveData();
     void loadData();
+    bool confirmExit(); // true: duoc phep thoat
 
     // ---------- Tra cuu noi bo ----------
     AbstractLibraryResource *findResource(const std::string &resourceId) const;

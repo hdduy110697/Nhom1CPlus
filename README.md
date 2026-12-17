@@ -14,6 +14,13 @@ g++ -std=c++17 -Wall -Wextra -Iinclude src/*.cpp -o SmartLibrary
 ./SmartLibrary
 ```
 
+### Dữ liệu mẫu
+Chép tệp mẫu rồi chọn menu 5 → 3 để tải (lệnh này ghi đè `data/library.csv` đang có):
+```bash
+cp data/library_mau.csv data/library.csv
+```
+Dữ liệu giả định gồm 12 tài nguyên, 9 độc giả, 21 phiếu mượn, 4 lượt đặt trước.
+
 ## Trạng thái tích hợp module
 | Module | Nhánh | Trạng thái trong ConsoleUI |
 | --- | --- | --- |

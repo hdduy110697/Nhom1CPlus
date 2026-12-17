@@ -25,4 +25,5 @@ Thumbs.db
 
 # Du lieu nguoi dung tao khi chay chuong trinh
 data/*.csv
+!data/library_mau.csv
 data/*.tmp

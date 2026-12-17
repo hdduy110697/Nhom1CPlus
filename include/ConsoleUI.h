@@ -11,6 +11,7 @@
 #include "LoanRecord.h"
 #include "ReservationQueue.h"
 #include "FineCalculator.h"
+#include "StorageService.h"
 
 class ConsoleUI
 {
@@ -44,6 +45,8 @@ private:
     std::vector<LoanRecord> loans;                        // Module TV3
     ReservationQueue reservations;                        // Module TV4
     FineCalculator fineCalculator;                        // Module TV5
+    StorageService storage;                               // Module TV5
+    bool syncedWithFile; // da luu hoac tai trong phien nay
     int nextLoanNumber;
     double totalFinesCollected;
 
@@ -83,6 +86,10 @@ private:
 
     // ---------- Thong ke ----------
     void showStatistics() const;
+
+    // ---------- Luu tru ----------
+    void saveData();
+    void loadData();
 
     // ---------- Tra cuu noi bo ----------
     AbstractLibraryResource *findResource(const std::string &resourceId) const;

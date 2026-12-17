@@ -4,6 +4,7 @@
 #include <string>
 #include <queue>
 #include <map>
+#include <vector>
 
 // Forward declaration de tranh phu thuoc vong (Circular Dependency)
 class AbstractMember;
@@ -35,6 +36,9 @@ public:
 
     // Kiem tra doc gia da co trong hang cho cua tai nguyen nay chua
     bool isMemberInQueue(const std::string& resourceId, const std::string& memberId) const;
+
+    // Lay ma doc gia dang cho, theo dung thu tu hang cho (dung khi luu ra tep)
+    std::vector<std::string> getMemberIds(const std::string& resourceId) const;
 
     // Hien thi danh sach hang cho cua mot tai nguyen
     void displayQueue(const std::string& resourceId) const;

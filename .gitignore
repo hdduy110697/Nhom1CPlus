@@ -22,3 +22,7 @@
 # Operating System Files
 .DS_Store
 Thumbs.db
+
+# Du lieu nguoi dung tao khi chay chuong trinh
+data/*.csv
+data/*.tmp

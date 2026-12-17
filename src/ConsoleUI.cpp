@@ -8,7 +8,6 @@
 
 #include <iostream>
 #include <iomanip>
-#include <limits>
 #include <cstdlib>
 #include <ctime>
 #include <sstream>
@@ -21,12 +20,34 @@ const int MAX_YEAR = 2100;
 const double MIN_FILE_SIZE_MB = 0.01;
 const int TOP_RESOURCES = 5; // so tai nguyen hien trong bang muon nhieu nhat
 const char *const DATA_FILE = "data/library.csv";
+
+// Doc ca dong va chi nhan khi toan bo dong la mot so (khong nhan "1abc" hay "2099.9" cho so nguyen)
+template <typename T>
+T readNumber(const std::string &prompt, T minVal, T maxVal, const char *typeName)
+{
+    std::string line;
+    while (true)
+    {
+        std::cout << prompt;
+        if (!std::getline(std::cin, line))
+            std::exit(0);
+        std::istringstream iss(line);
+        T value;
+        char extra;
+        if (!(iss >> value) || iss >> extra)
+            std::cout << " [Loi] Dinh dang khong hop le. Vui long nhap mot " << typeName << ".\n";
+        else if (value < minVal || value > maxVal)
+            std::cout << " [Loi] Gia tri phai nam trong khoang [" << minVal << " - " << maxVal << "]. Vui long nhap lai.\n";
+        else
+            return value;
+    }
+}
 }
 
 const double ConsoleUI::FINE_PER_DAY = 5000.0;
 const int ConsoleUI::EXTEND_DAYS = 7;
 
-ConsoleUI::ConsoleUI() : fineCalculator(FINE_PER_DAY), storage(DATA_FILE), syncedWithFile(false),
+ConsoleUI::ConsoleUI() : fineCalculator(FINE_PER_DAY), storage(DATA_FILE), syncedWithFile(false), hasUnsavedChanges(false),
                          totalFinesCollected(0.0) {}
 
 // =====================================================================
@@ -59,6 +80,8 @@ void ConsoleUI::run()
             analyticsAndStorageMenu();
             break;
         case 0:
+            if (!confirmExit())
+                break;
             std::cout << "\n[!] Cam on ban da su dung He thong Quan ly Thu vien. Tam biet!\n";
             running = false;
             break;
@@ -71,50 +94,12 @@ void ConsoleUI::run()
 // =====================================================================
 int ConsoleUI::getIntInput(const std::string &prompt, int minVal, int maxVal)
 {
-    int value;
-    while (true)
-    {
-        std::cout << prompt;
-        if (std::cin >> value)
-        {
-            clearBuffer();
-            if (value >= minVal && value <= maxVal)
-                return value;
-            std::cout << " [Loi] Gia tri phai nam trong khoang [" << minVal << " - " << maxVal << "]. Vui long nhap lai.\n";
-        }
-        else
-        {
-            if (std::cin.eof())
-                std::exit(0);
-            std::cout << " [Loi] Dinh dang khong hop le. Vui long nhap mot so nguyen.\n";
-            std::cin.clear();
-            clearBuffer();
-        }
-    }
+    return readNumber<int>(prompt, minVal, maxVal, "so nguyen");
 }
 
 double ConsoleUI::getDoubleInput(const std::string &prompt, double minVal, double maxVal)
 {
-    double value;
-    while (true)
-    {
-        std::cout << prompt;
-        if (std::cin >> value)
-        {
-            clearBuffer();
-            if (value >= minVal && value <= maxVal)
-                return value;
-            std::cout << " [Loi] Gia tri phai nam trong khoang [" << minVal << " - " << maxVal << "]. Vui long nhap lai.\n";
-        }
-        else
-        {
-            if (std::cin.eof())
-                std::exit(0);
-            std::cout << " [Loi] Dinh dang khong hop le. Vui long nhap mot so thuc.\n";
-            std::cin.clear();
-            clearBuffer();
-        }
-    }
+    return readNumber<double>(prompt, minVal, maxVal, "so thuc");
 }
 
 std::string ConsoleUI::getStringInput(const std::string &prompt)
@@ -151,11 +136,6 @@ std::string ConsoleUI::getDateInput(const std::string &prompt, bool allowEmptyAs
     }
 }
 
-void ConsoleUI::clearBuffer()
-{
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-}
-
 void ConsoleUI::clearScreen()
 {
 #if defined(_WIN32) || defined(_WIN64)
@@ -168,7 +148,8 @@ void ConsoleUI::clearScreen()
 void ConsoleUI::pauseScreen()
 {
     std::cout << "\nNhan Enter de tiep tuc...";
-    std::cin.get();
+    std::string ignored;
+    std::getline(std::cin, ignored);
 }
 
 // =====================================================================
@@ -283,6 +264,7 @@ void ConsoleUI::addResource()
         std::cout << " [Loi] Du lieu khong hop le: " << e.what() << "\n";
         return;
     }
+    hasUnsavedChanges = true;
     std::cout << "\n[OK] Da them tai nguyen:\n";
     printResource(*resources.back());
 }
@@ -374,6 +356,7 @@ void ConsoleUI::updateResource()
         std::cout << " [Loi] Du lieu khong hop le: " << e.what() << "\n";
         return;
     }
+    hasUnsavedChanges = true;
     std::cout << "\n[OK] Da cap nhat tai nguyen:\n";
     printResource(*findResource(id));
 }
@@ -407,6 +390,7 @@ void ConsoleUI::removeResource()
             resources.erase(it);
             break;
         }
+    hasUnsavedChanges = true;
     std::cout << "\n[OK] Da xoa tai nguyen \"" << id << "\".\n";
 }
 
@@ -490,6 +474,7 @@ void ConsoleUI::registerMember(bool isFaculty)
     else
         members.push_back(std::unique_ptr<AbstractMember>(new StudentMember(id, name, email)));
 
+    hasUnsavedChanges = true;
     const AbstractMember *m = members.back().get();
     std::cout << "\n[OK] Da dang ky " << m->getMemberType() << " \"" << m->getName()
               << "\" (muon toi da " << m->getMaxBorrowLimit() << " tai lieu, "
@@ -615,15 +600,15 @@ void ConsoleUI::borrowResource()
         return;
     }
     // Bao som truoc khi hoi ngay; LoanManager van kiem tra lai va cap nhat hang cho
-    const AbstractMember *first = reservations.peek(resourceId);
-    if (first != nullptr && first->getMemberID() != memberId)
+    if (!reservations.canTakeCopy(resourceId, memberId, resource->getAvailableCopies()))
     {
-        std::cout << " [!] Tai nguyen dang duoc giu cho doc gia " << first->getMemberID() << " (dau hang cho).\n";
+        std::cout << " [!] Cac ban con lai dang duoc giu cho nguoi dat truoc. Ban co the dat truoc o Menu 4.\n";
         return;
     }
 
     std::string borrowDate = getDateInput("Ngay muon (dd/mm/yyyy, Enter = hom nay): ");
-    loanManager.borrowResource(m, resource, borrowDate, addDays(borrowDate, m->getLoanPeriodDays()), &reservations);
+    if (loanManager.borrowResource(m, resource, borrowDate, addDays(borrowDate, m->getLoanPeriodDays()), &reservations))
+        hasUnsavedChanges = true;
 }
 
 void ConsoleUI::returnResource()
@@ -653,6 +638,7 @@ void ConsoleUI::returnResource()
     AbstractMember *m = findMember(loan->getMemberId());
     if (!loanManager.returnResource(recordId, m, findResource(loan->getResourceId()), returnDate, &reservations))
         return;
+    hasUnsavedChanges = true;
 
     int lateDays = daysBetween(loan->getDueDate(), returnDate);
     if (lateDays > 0)
@@ -673,9 +659,15 @@ void ConsoleUI::extendLoan()
 {
     std::string recordId = getStringInput("Ma phieu muon can gia han: ");
     const LoanRecord *loan = loanManager.findRecordById(recordId);
-    // LoanManager kiem tra dieu kien gia han va bao loi, ke ca khi khong co phieu
+    if (loan != nullptr && !loan->getIsReturned() && daysBetween(loan->getDueDate(), todayString()) > 0)
+    {
+        std::cout << " [Loi] Phieu muon da qua han tu " << loan->getDueDate() << ", khong the gia han.\n";
+        return;
+    }
+    // LoanManager kiem tra cac dieu kien con lai va bao loi, ke ca khi khong co phieu
     std::string newDueDate = (loan != nullptr) ? addDays(loan->getDueDate(), EXTEND_DAYS) : "";
-    loanManager.extendLoan(recordId, newDueDate, &reservations);
+    if (loanManager.extendLoan(recordId, newDueDate, &reservations))
+        hasUnsavedChanges = true;
 }
 
 void ConsoleUI::listLoans() const
@@ -695,10 +687,11 @@ void ConsoleUI::searchAndQueueMenu()
         std::cout << "  1. Tim kiem Tai nguyen (Theo Tieu de, Tac gia, ISBN)\n";
         std::cout << "  2. Dat truoc Tai nguyen dang duoc muon (Reservation Queue)\n";
         std::cout << "  3. Hien thi danh sach hang cho dat truoc\n";
+        std::cout << "  4. Huy dat truoc\n";
         std::cout << "  0. Quay lai Menu chinh\n";
         std::cout << "-----------------------------------------------------------\n";
 
-        int choice = getIntInput("Chon chuc nang (0-3): ", 0, 3);
+        int choice = getIntInput("Chon chuc nang (0-4): ", 0, 4);
         switch (choice)
         {
         case 0:
@@ -711,6 +704,9 @@ void ConsoleUI::searchAndQueueMenu()
             break;
         case 3:
             showReservationQueue();
+            break;
+        case 4:
+            cancelReservation();
             break;
         }
         pauseScreen();
@@ -733,9 +729,9 @@ void ConsoleUI::reserveResource()
         std::cout << " [Loi] Khong tim thay tai nguyen.\n";
         return;
     }
-    if (resource->getIsAvailable())
+    if (reservations.canTakeCopy(resourceId, memberId, resource->getAvailableCopies()))
     {
-        std::cout << " [!] Tai nguyen van con ban san sang, ban co the muon truc tiep o Menu 3.\n";
+        std::cout << " [!] Dang co ban san sang cho ban, ban co the muon truc tiep o Menu 3.\n";
         return;
     }
     if (reservations.isMemberInQueue(resourceId, memberId))
@@ -744,7 +740,29 @@ void ConsoleUI::reserveResource()
         return;
     }
     reservations.enqueue(resourceId, m);
+    hasUnsavedChanges = true;
     std::cout << "\n[OK] Da dat truoc. Vi tri trong hang cho: " << reservations.getQueueSize(resourceId) << "\n";
+}
+
+void ConsoleUI::cancelReservation()
+{
+    std::string memberId = getStringInput("Ma doc gia: ");
+    std::string resourceId = getStringInput("Ma tai nguyen can huy dat truoc: ");
+    const int position = reservations.getPosition(resourceId, memberId);
+    if (!reservations.remove(resourceId, memberId))
+    {
+        std::cout << " [Loi] Doc gia khong co trong hang cho cua tai nguyen nay.\n";
+        return;
+    }
+    hasUnsavedChanges = true;
+    std::cout << "\n[OK] Da huy dat truoc.\n";
+
+    // Nguoi vua huy dang duoc giu ban -> ban do chuyen cho nguoi tiep theo
+    const int available = findResource(resourceId)->getAvailableCopies();
+    const AbstractMember *next = reservations.peek(resourceId, available - 1);
+    if (position < available && next != nullptr)
+        std::cout << "[Thong bao] Tai nguyen " << resourceId << " da san sang cho doc gia "
+                  << next->getName() << " (" << next->getMemberID() << ").\n";
 }
 
 void ConsoleUI::showReservationQueue() const
@@ -839,8 +857,29 @@ void ConsoleUI::saveData()
         return;
     }
     syncedWithFile = true;
+    hasUnsavedChanges = false;
     std::cout << "\n[OK] Da luu " << resources.size() << " tai nguyen, " << members.size() << " doc gia, "
               << loanManager.getAllRecords().size() << " phieu muon vao " << storage.getFilePath() << "\n";
+}
+
+bool ConsoleUI::confirmExit()
+{
+    if (!hasUnsavedChanges)
+        return true;
+    std::cout << "\n [!] Co thay doi chua luu.\n";
+    switch (getIntInput("1 = Luu roi thoat, 2 = Thoat khong luu, 0 = O lai: ", 0, 2))
+    {
+    case 1:
+        saveData();
+        if (!hasUnsavedChanges)
+            return true;
+        pauseScreen(); // chua luu duoc -> o lai de nguoi dung doc thong bao
+        return false;
+    case 2:
+        return true;
+    default:
+        return false;
+    }
 }
 
 void ConsoleUI::loadData()
@@ -895,6 +934,7 @@ void ConsoleUI::loadData()
     std::swap(reservations, newReservations);
     totalFinesCollected = newFines;
     syncedWithFile = true;
+    hasUnsavedChanges = false;
     std::cout << "\n[OK] Da tai " << resources.size() << " tai nguyen, " << members.size() << " doc gia, "
               << loanManager.getAllRecords().size() << " phieu muon tu " << storage.getFilePath() << "\n";
 }

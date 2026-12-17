@@ -48,11 +48,35 @@ int main()
     assert(queue.isEmpty("B1"));
     assert(manager.extendLoan("PM003", "22/12/2026", &queue));
     assert(manager.findRecordById("PM003")->getDueDate() == "22/12/2026");
+    // Moi phieu chi gia han mot lan
+    assert(!manager.extendLoan("PM003", "29/12/2026", &queue));
+    assert(manager.findRecordById("PM003")->getDueDate() == "22/12/2026");
 
     // Het han muc muon
     for (int i = 0; i < 3; ++i)
         assert(manager.borrowResource(&an, &other, borrowDate, dueDate));
     assert(!manager.borrowResource(&an, &other, borrowDate, dueDate));
+
+    // Hai ban ranh, mot nguoi cho: nguoi khac muon duoc ban du, khong lay mat ban dang giu
+    Book shared("B3", "Databases", "Dung", 2022, "CS", 2, "97803");
+    FacultyMember giang("GV2", "Giang", "g@x"), hoa("GV3", "Hoa", "h@x");
+    queue.enqueue("B3", &binh);
+    assert(manager.borrowResource(&giang, &shared, borrowDate, dueDate, &queue));
+    assert(queue.getQueueSize("B3") == 1);
+    assert(!manager.borrowResource(&hoa, &shared, borrowDate, dueDate, &queue));
+    assert(shared.getAvailableCopies() == 1);
+
+    // Hai ban giu cho hai nguoi dau hang: nguoi thu hai muon truoc cung duoc
+    queue.enqueue("B3", &hoa);
+    const std::string giangLoan = manager.getAllRecords().back().getRecordId();
+    assert(manager.returnResource(giangLoan, &giang, &shared, dueDate, &queue));
+    assert(manager.borrowResource(&hoa, &shared, borrowDate, dueDate, &queue));
+    assert(queue.getQueueSize("B3") == 1 && queue.peek("B3") == &binh);
+
+    // Huy dat truoc: ban dang giu duoc tha ra
+    assert(!queue.remove("B3", "GV2") && queue.remove("B3", "SV2") && queue.isEmpty("B3"));
+    assert(!queue.remove("B3", "SV2") && queue.peek("B3") == nullptr);
+    assert(manager.borrowResource(&giang, &shared, borrowDate, dueDate, &queue));
 
     // Nap du lieu co ma khong lien tuc: ma moi khong trung
     LoanManager loaded;

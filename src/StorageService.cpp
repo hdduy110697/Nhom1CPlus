@@ -179,7 +179,8 @@ void StorageService::save(const ResourceList& resources, const MemberList& membe
     for (const LoanRecord& loan : loans)
         rows.push_back({"LOAN", loan.getRecordId(), loan.getMemberId(), loan.getResourceId(),
                         loan.getBorrowDate(), loan.getDueDate(),
-                        loan.getIsReturned() ? loan.getReturnDate() : ""});
+                        loan.getIsReturned() ? loan.getReturnDate() : "",
+                        std::to_string(loan.getExtensionCount())});
     for (const auto& resource : resources)
         for (const std::string& memberId : reservations.getMemberIds(resource->getId()))
             rows.push_back({"RESERVATION", resource->getId(), memberId});
@@ -245,7 +246,8 @@ void StorageService::load(ResourceList& resources, MemberList& members,
                 if (findMember(newMembers, row[2])) throw std::runtime_error("trung ma doc gia " + row[2]);
                 newMembers.push_back(rowToMember(row));
             } else if (kind == "LOAN") {
-                requireColumns(row, 7);
+                if (row.size() == 7) row.push_back("0"); // tep cu chua co cot so lan gia han
+                requireColumns(row, 8);
                 requireText(row[1], "Ma phieu muon");
                 for (const LoanRecord& loan : newLoans)
                     if (loan.getRecordId() == row[1]) throw std::runtime_error("trung ma phieu muon " + row[1]);
@@ -265,7 +267,8 @@ void StorageService::load(ResourceList& resources, MemberList& members,
                     member->increaseBorrowed();
                 }
                 ++loanCounts[row[3]];
-                newLoans.push_back(LoanRecord(row[1], row[2], row[3], row[4], row[5], row[6], isReturned));
+                newLoans.push_back(LoanRecord(row[1], row[2], row[3], row[4], row[5], row[6], isReturned,
+                                              parseNumber<int>(row[7], "So lan gia han")));
             } else if (kind == "RESERVATION") {
                 requireColumns(row, 3);
                 AbstractMember* member = findMember(newMembers, row[2]);

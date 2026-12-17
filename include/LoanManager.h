@@ -11,6 +11,9 @@ class AbstractMember;
 class ReservationQueue;
 
 class LoanManager {
+public:
+    static constexpr int MAX_EXTENSIONS = 1; // so lan gia han toi da cua moi phieu
+
 private:
     std::vector<LoanRecord> loanRecords;
     int recordCounter;
@@ -25,7 +28,7 @@ public:
     // Nghiep vu muon tai nguyen:
     // - Kiem tra member->canBorrow()
     // - Kiem tra tai nguyen con ban san sang hay khong (resource->getIsAvailable)
-    // - Kiem tra hang cho dat truoc (ReservationQueue): chi uu tien nguoi dung dau hang
+    // - Kiem tra hang cho dat truoc (ReservationQueue): con N ban ranh thi giu cho N nguoi dau hang
     // - Tao LoanRecord moi, goi member->increaseBorrowed(), giam mot ban co san
     bool borrowResource(AbstractMember* member,
                         AbstractLibraryResource* resource,
@@ -45,7 +48,8 @@ public:
                         const std::string& returnDate,
                         ReservationQueue* reservationQueue = nullptr);
 
-    // Gia han phieu muon
+    // Gia han phieu muon, toi da MAX_EXTENSIONS lan va khi khong co ai dat truoc.
+    // Noi goi tu kiem tra phieu da qua han chua (LoanManager khong xu ly ngay thang).
     bool extendLoan(const std::string& recordId,
                     const std::string& newDueDate,
                     const ReservationQueue* reservationQueue = nullptr);

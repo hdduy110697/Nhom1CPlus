@@ -57,7 +57,7 @@ int main() {
     members.emplace_back(new FacultyMember("GV1", "Chi", "chi@x"));
     members.emplace_back(new StudentMember("SV2", "Binh", "binh@x"));
     loans.push_back(LoanRecord("PM001", "SV1", "B1", "01/12/2026", "15/12/2026", "20/12/2026", true));
-    loans.push_back(LoanRecord("PM002", "SV1", "E1", "02/12/2026", "16/12/2026"));
+    loans.push_back(LoanRecord("PM002", "SV1", "E1", "02/12/2026", "16/12/2026", "", false, 1));
     loans.push_back(LoanRecord("PM003", "SV1", "DELETED", "02/12/2026", "16/12/2026", "03/12/2026", true));
     resources[0]->incrementBorrowCount();
     resources[1]->incrementBorrowCount();
@@ -92,14 +92,20 @@ int main() {
     assert(m[0]->getBorrowedResourcesCount() == 1 && m[0]->getEmail() == "an@x");
     assert(l.size() == 3 && l[0].getIsReturned() && l[0].getReturnDate() == "20/12/2026");
     assert(!l[1].getIsReturned() && l[1].getDueDate() == "16/12/2026");
+    assert(l[0].getExtensionCount() == 0 && l[1].getExtensionCount() == 1);
     // Hang cho giu dung thu tu va tro toi doc gia moi, khong phai doi tuong cu
     assert(q.getQueueSize("E1") == 2 && q.dequeue("E1") == m[2].get() && q.dequeue("E1") == m[1].get());
 
-    // Tep sai
+    // Tep sai (hoac tep cu)
     const std::string head = "SMARTLIBRARY,1\n";
     const std::string book = "RESOURCE,Book,B1,T,A,2020,CS,1,0,978,\n";
     const std::string student = "MEMBER,Student,SV1,An,an@x\n";
     const std::string loan = "LOAN,PM001,SV1,B1,01/12/2026,15/12/2026,\n";
+    // Tep luu truoc khi co cot so lan gia han van tai duoc
+    writeFile(head + book + student + loan + "END,3\n");
+    storage.load(r, m, l, q, fines);
+    assert(l.size() == 1 && l[0].getExtensionCount() == 0 && !l[0].getIsReturned());
+
     assertRejected("");
     assertRejected("SMARTLIBRARY,2\nEND,0\n");
     assertRejected(valid.substr(0, valid.size() / 2));

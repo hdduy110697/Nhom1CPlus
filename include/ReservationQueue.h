@@ -2,7 +2,7 @@
 #define RESERVATION_QUEUE_H
 
 #include <string>
-#include <queue>
+#include <deque>
 #include <map>
 #include <vector>
 
@@ -13,7 +13,7 @@ class AbstractMember;
 class ReservationQueue {
 private:
     // Map anh xa: resourceId -> hang doi con tro doc gia dang cho
-    std::map<std::string, std::queue<AbstractMember*> > queues;
+    std::map<std::string, std::deque<AbstractMember*> > queues;
 
 public:
     ReservationQueue();
@@ -25,8 +25,18 @@ public:
     // Lay va xoa doc gia dau hang cho (tra ve NULL neu rong)
     AbstractMember* dequeue(const std::string& resourceId);
 
-    // Xem doc gia dau hang cho ma khong xoa
-    AbstractMember* peek(const std::string& resourceId) const;
+    // Xem doc gia o vi tri bat ky (0 = dau hang) ma khong xoa; tra ve NULL neu khong co
+    AbstractMember* peek(const std::string& resourceId, int position = 0) const;
+
+    // Xoa mot doc gia khoi hang cho, du dang o vi tri nao; tra ve false neu khong co
+    bool remove(const std::string& resourceId, const std::string& memberId);
+
+    // Vi tri cua doc gia (0 = dau hang); neu khong cho thi bang do dai hang
+    int getPosition(const std::string& resourceId, const std::string& memberId) const;
+
+    // Con N ban ranh thi giu cho N nguoi dau hang; ban du thi ai cung muon duoc
+    bool canTakeCopy(const std::string& resourceId, const std::string& memberId,
+                     int availableCopies) const;
 
     // Kiem tra hang cho co rong khong
     bool isEmpty(const std::string& resourceId) const;

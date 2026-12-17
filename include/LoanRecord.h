@@ -14,6 +14,7 @@ private:
     std::string dueDate;
     std::string returnDate;
     bool isReturned;
+    int extensionCount; // so lan da gia han
 
 public:
     // Constructors
@@ -21,7 +22,7 @@ public:
     LoanRecord(const std::string& recordId, const std::string& memberId,
                const std::string& resourceId, const std::string& borrowDate,
                const std::string& dueDate, const std::string& returnDate = "",
-               bool isReturned = false);
+               bool isReturned = false, int extensionCount = 0);
 
     // Getters
     std::string getRecordId() const;
@@ -31,6 +32,7 @@ public:
     std::string getDueDate() const;
     std::string getReturnDate() const;
     bool getIsReturned() const;
+    int getExtensionCount() const;
 
     // Setters
     void setRecordId(const std::string& recordId);
@@ -40,6 +42,7 @@ public:
     void setDueDate(const std::string& dueDate);
     void setReturnDate(const std::string& returnDate);
     void setIsReturned(bool isReturned);
+    void setExtensionCount(int extensionCount);
 
     // Hien thi thong tin phieu muon
     void displayInfo() const;

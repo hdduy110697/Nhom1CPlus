@@ -27,7 +27,7 @@ const double ConsoleUI::FINE_PER_DAY = 5000.0;
 const int ConsoleUI::EXTEND_DAYS = 7;
 
 ConsoleUI::ConsoleUI() : fineCalculator(FINE_PER_DAY), storage(DATA_FILE), syncedWithFile(false),
-                         nextLoanNumber(1), totalFinesCollected(0.0) {}
+                         totalFinesCollected(0.0) {}
 
 // =====================================================================
 //  Vong lap chinh
@@ -387,7 +387,7 @@ void ConsoleUI::removeResource()
         std::cout << " [Loi] Khong tim thay tai nguyen \"" << id << "\".\n";
         return;
     }
-    if (isResourceOnLoan(id))
+    if (loanManager.isResourceOnLoan(id))
     {
         std::cout << " [Loi] Tai nguyen dang duoc muon, khong the xoa.\n";
         return;
@@ -513,7 +513,7 @@ void ConsoleUI::showMemberDetail()
               << "\n\n  LICH SU MUON:\n";
 
     bool hasAny = false;
-    for (const LoanRecord &loan : loans)
+    for (const LoanRecord &loan : loanManager.getAllRecords())
     {
         if (loan.getMemberId() != id)
             continue;
@@ -550,7 +550,7 @@ void ConsoleUI::listMembers() const
 }
 
 // =====================================================================
-//  3. Menu Muon / Tra (Module TV3: LoanRecord)
+//  3. Menu Muon / Tra (Module TV3: LoanManager)
 // =====================================================================
 void ConsoleUI::borrowReturnMenu()
 {
@@ -614,34 +614,22 @@ void ConsoleUI::borrowResource()
         std::cout << " [!] Tat ca cac ban dang duoc muon. Ban co the dat truoc o Menu 4.\n";
         return;
     }
-    // Neu co hang cho, chi nguoi dung dau hang moi duoc muon
-    AbstractMember *first = reservations.peek(resourceId);
+    // Bao som truoc khi hoi ngay; LoanManager van kiem tra lai va cap nhat hang cho
+    const AbstractMember *first = reservations.peek(resourceId);
     if (first != nullptr && first->getMemberID() != memberId)
     {
         std::cout << " [!] Tai nguyen dang duoc giu cho doc gia " << first->getMemberID() << " (dau hang cho).\n";
         return;
     }
-    if (first != nullptr)
-        reservations.dequeue(resourceId);
 
     std::string borrowDate = getDateInput("Ngay muon (dd/mm/yyyy, Enter = hom nay): ");
-    std::string dueDate = addDays(borrowDate, m->getLoanPeriodDays());
-
-    std::ostringstream idStream;
-    idStream << "PM" << std::setw(3) << std::setfill('0') << nextLoanNumber++;
-
-    loans.push_back(LoanRecord(idStream.str(), memberId, resourceId, borrowDate, dueDate));
-    m->increaseBorrowed();
-    resource->setIsAvailable(false); // giam mot ban co san
-    resource->incrementBorrowCount();
-
-    std::cout << "\n[OK] Da lap phieu muon " << idStream.str() << ". Han tra: " << dueDate << "\n";
+    loanManager.borrowResource(m, resource, borrowDate, addDays(borrowDate, m->getLoanPeriodDays()), &reservations);
 }
 
 void ConsoleUI::returnResource()
 {
     std::string recordId = getStringInput("Ma phieu muon (vd: PM001): ");
-    LoanRecord *loan = findLoan(recordId);
+    const LoanRecord *loan = loanManager.findRecordById(recordId);
     if (loan == nullptr)
     {
         std::cout << " [Loi] Khong tim thay phieu muon.\n";
@@ -662,23 +650,15 @@ void ConsoleUI::returnResource()
         std::cout << " [Loi] Ngay tra khong duoc truoc ngay muon (" << loan->getBorrowDate() << ").\n";
     }
 
-    loan->setReturnDate(returnDate);
-    loan->setIsReturned(true);
-
     AbstractMember *m = findMember(loan->getMemberId());
-    if (m != nullptr)
-        m->decreaseBorrowed();
-
-    AbstractLibraryResource *resource = findResource(loan->getResourceId());
-    if (resource != nullptr)
-        resource->setIsAvailable(true); // tra lai mot ban
+    if (!loanManager.returnResource(recordId, m, findResource(loan->getResourceId()), returnDate, &reservations))
+        return;
 
     int lateDays = daysBetween(loan->getDueDate(), returnDate);
     if (lateDays > 0)
     {
         // Da hinh: he so phat lay tu AbstractMember::getFineMultiplier() cua tung loai doc gia
-        double fine = (m != nullptr) ? fineCalculator.calculateFine(lateDays, m)
-                                     : fineCalculator.calculateFine(lateDays);
+        double fine = fineCalculator.calculateFine(lateDays, m);
         totalFinesCollected += fine;
         std::cout << "\n[!] Tre han " << lateDays << " ngay. Tien phat: "
                   << std::fixed << std::setprecision(0) << fine << " VND\n";
@@ -687,46 +667,20 @@ void ConsoleUI::returnResource()
     {
         std::cout << "\n[OK] Tra dung han. Khong phat.\n";
     }
-
-    AbstractMember *next = reservations.peek(loan->getResourceId());
-    if (next != nullptr)
-        std::cout << "[Thong bao] Tai nguyen " << loan->getResourceId() << " da san sang cho doc gia "
-                  << next->getName() << " (" << next->getMemberID() << ").\n";
 }
 
 void ConsoleUI::extendLoan()
 {
     std::string recordId = getStringInput("Ma phieu muon can gia han: ");
-    LoanRecord *loan = findLoan(recordId);
-    if (loan == nullptr)
-    {
-        std::cout << " [Loi] Khong tim thay phieu muon.\n";
-        return;
-    }
-    if (loan->getIsReturned())
-    {
-        std::cout << " [Loi] Phieu muon da tra, khong the gia han.\n";
-        return;
-    }
-    if (!reservations.isEmpty(loan->getResourceId()))
-    {
-        std::cout << " [Loi] Tai nguyen dang co nguoi dat truoc, khong the gia han.\n";
-        return;
-    }
-    loan->setDueDate(addDays(loan->getDueDate(), EXTEND_DAYS));
-    std::cout << "\n[OK] Da gia han them " << EXTEND_DAYS << " ngay. Han tra moi: " << loan->getDueDate() << "\n";
+    const LoanRecord *loan = loanManager.findRecordById(recordId);
+    // LoanManager kiem tra dieu kien gia han va bao loi, ke ca khi khong co phieu
+    std::string newDueDate = (loan != nullptr) ? addDays(loan->getDueDate(), EXTEND_DAYS) : "";
+    loanManager.extendLoan(recordId, newDueDate, &reservations);
 }
 
 void ConsoleUI::listLoans() const
 {
-    if (loans.empty())
-    {
-        std::cout << "  (Chua co phieu muon nao)\n";
-        return;
-    }
-    displayLoanTableHeader();
-    for (const LoanRecord &loan : loans)
-        loan.displayInfo();
+    loanManager.displayAllLoans();
 }
 
 // =====================================================================
@@ -836,6 +790,7 @@ void ConsoleUI::analyticsAndStorageMenu()
 
 void ConsoleUI::showStatistics() const
 {
+    const std::vector<LoanRecord> &loans = loanManager.getAllRecords();
     int overdue = 0;
     std::string today = todayString();
     for (const LoanRecord &loan : loans)
@@ -876,7 +831,7 @@ void ConsoleUI::saveData()
     }
     try
     {
-        storage.save(resources, members, loans, reservations, totalFinesCollected);
+        storage.save(resources, members, loanManager.getAllRecords(), reservations, totalFinesCollected);
     }
     catch (const std::runtime_error &e)
     {
@@ -885,7 +840,7 @@ void ConsoleUI::saveData()
     }
     syncedWithFile = true;
     std::cout << "\n[OK] Da luu " << resources.size() << " tai nguyen, " << members.size() << " doc gia, "
-              << loans.size() << " phieu muon vao " << storage.getFilePath() << "\n";
+              << loanManager.getAllRecords().size() << " phieu muon vao " << storage.getFilePath() << "\n";
 }
 
 void ConsoleUI::loadData()
@@ -905,9 +860,9 @@ void ConsoleUI::loadData()
     StorageService::ResourceList newResources;
     StorageService::MemberList newMembers;
     std::vector<LoanRecord> newLoans;
+    LoanManager newLoanManager;
     ReservationQueue newReservations;
     double newFines = 0.0;
-    int newNextLoanNumber = 1;
     try
     {
         storage.load(newResources, newMembers, newLoans, newReservations, newFines);
@@ -918,15 +873,14 @@ void ConsoleUI::loadData()
                 (loan.getIsReturned() && !parseDate(loan.getReturnDate(), d, m, y)))
                 throw std::runtime_error("Phieu muon " + loan.getRecordId() + " co ngay khong hop le");
 
-            // Ma moi phai lon hon moi ma PMxxx da co
+            // LoanManager dua vao so trong ma PMxxx de sinh ma moi khong trung
             int number = 0;
             char first = 0, second = 0;
             std::istringstream idStream(loan.getRecordId());
             if (!(idStream >> first >> second >> number) || first != 'P' || second != 'M' ||
                 number < 1 || !idStream.eof())
                 throw std::runtime_error("Ma phieu muon khong hop le: " + loan.getRecordId());
-            if (number >= newNextLoanNumber)
-                newNextLoanNumber = number + 1;
+            newLoanManager.addLoadedRecord(loan);
         }
     }
     catch (const std::runtime_error &e)
@@ -937,13 +891,12 @@ void ConsoleUI::loadData()
 
     resources.swap(newResources);
     members.swap(newMembers);
-    loans.swap(newLoans);
+    std::swap(loanManager, newLoanManager);
     std::swap(reservations, newReservations);
     totalFinesCollected = newFines;
-    nextLoanNumber = newNextLoanNumber;
     syncedWithFile = true;
     std::cout << "\n[OK] Da tai " << resources.size() << " tai nguyen, " << members.size() << " doc gia, "
-              << loans.size() << " phieu muon tu " << storage.getFilePath() << "\n";
+              << loanManager.getAllRecords().size() << " phieu muon tu " << storage.getFilePath() << "\n";
 }
 
 // =====================================================================
@@ -963,22 +916,6 @@ AbstractMember *ConsoleUI::findMember(const std::string &memberId) const
         if (m->getMemberID() == memberId)
             return m.get();
     return nullptr;
-}
-
-LoanRecord *ConsoleUI::findLoan(const std::string &recordId)
-{
-    for (LoanRecord &loan : loans)
-        if (loan.getRecordId() == recordId)
-            return &loan;
-    return nullptr;
-}
-
-bool ConsoleUI::isResourceOnLoan(const std::string &resourceId) const
-{
-    for (const LoanRecord &loan : loans)
-        if (loan.getResourceId() == resourceId && !loan.getIsReturned())
-            return true;
-    return false;
 }
 
 // =====================================================================

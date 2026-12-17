@@ -19,7 +19,7 @@ g++ -std=c++17 -Wall -Wextra -Iinclude src/*.cpp -o SmartLibrary
 | --- | --- | --- |
 | TV1 Resource (Book, EBook, Journal) | feature/resource-hierarchy | Đã nối (menu 1, 3, 4) |
 | TV2 Member (AbstractMember, Student, Faculty) | feature/member-hierarchy | Đã nối (menu 2) |
-| TV3 Borrow/Return (LoanRecord, Fine) | feature/borrow-return-engine | Đã nối (menu 3) |
+| TV3 Borrow/Return (LoanManager, LoanRecord, Fine) | feature/borrow-return-engine | Đã nối (menu 3); `Fine` chưa dùng |
 | TV4 Search & Reservation (ReservationQueue) | feature/search-queue-system | Đã nối đặt trước; Search chờ code |
 | TV5 Persistence & Analytics | feature/persistence-storage | Lưu/tải đã nối (menu 5, tệp `data/library.csv`); thống kê và top tài nguyên dùng `AnalyticsReport` |
 

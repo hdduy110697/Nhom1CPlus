@@ -18,12 +18,14 @@ namespace
 {
 const int MAX_YEAR = 2100;
 const double MIN_FILE_SIZE_MB = 0.01;
+const char *const DATA_FILE = "data/library.csv";
 }
 
 const double ConsoleUI::FINE_PER_DAY = 5000.0;
 const int ConsoleUI::EXTEND_DAYS = 7;
 
-ConsoleUI::ConsoleUI() : fineCalculator(FINE_PER_DAY), nextLoanNumber(1), totalFinesCollected(0.0) {}
+ConsoleUI::ConsoleUI() : fineCalculator(FINE_PER_DAY), storage(DATA_FILE), syncedWithFile(false),
+                         nextLoanNumber(1), totalFinesCollected(0.0) {}
 
 // =====================================================================
 //  Vong lap chinh
@@ -820,8 +822,10 @@ void ConsoleUI::analyticsAndStorageMenu()
             showStatistics();
             break;
         case 2:
+            saveData();
+            break;
         case 3:
-            std::cout << "\n[Chuc nang dang cho Module Persistence cua Thanh vien 5 (feature/persistence-storage)...]\n";
+            loadData();
             break;
         }
         pauseScreen();
@@ -850,6 +854,87 @@ void ConsoleUI::showStatistics() const
               << "\n    - Qua han (chua tra) : " << overdue
               << "\n  Doanh thu phi phat     : " << std::fixed << std::setprecision(0)
               << totalFinesCollected << " VND\n";
+}
+
+void ConsoleUI::saveData()
+{
+    // Tranh ghi de du lieu cu khi nguoi dung quen tai len truoc
+    if (!syncedWithFile && storage.fileExists())
+    {
+        std::cout << "\n [!] Tep " << storage.getFilePath() << " da co du lieu ma ban chua tai len.\n";
+        if (getIntInput("Ghi de du lieu cu? (1 = Ghi de, 0 = Huy): ", 0, 1) == 0)
+            return;
+    }
+    try
+    {
+        storage.save(resources, members, loans, reservations, totalFinesCollected);
+    }
+    catch (const std::runtime_error &e)
+    {
+        std::cout << " [Loi] " << e.what() << "\n";
+        return;
+    }
+    syncedWithFile = true;
+    std::cout << "\n[OK] Da luu " << resources.size() << " tai nguyen, " << members.size() << " doc gia, "
+              << loans.size() << " phieu muon vao " << storage.getFilePath() << "\n";
+}
+
+void ConsoleUI::loadData()
+{
+    if (!storage.fileExists())
+    {
+        std::cout << "\n [!] Chua co tep du lieu " << storage.getFilePath() << ".\n";
+        return;
+    }
+    if (!resources.empty() || !members.empty())
+    {
+        std::cout << "\n [!] Du lieu dang co trong chuong trinh se bi thay bang du lieu trong tep.\n";
+        if (getIntInput("Tiep tuc? (1 = Tai, 0 = Huy): ", 0, 1) == 0)
+            return;
+    }
+
+    StorageService::ResourceList newResources;
+    StorageService::MemberList newMembers;
+    std::vector<LoanRecord> newLoans;
+    ReservationQueue newReservations;
+    double newFines = 0.0;
+    int newNextLoanNumber = 1;
+    try
+    {
+        storage.load(newResources, newMembers, newLoans, newReservations, newFines);
+        for (const LoanRecord &loan : newLoans)
+        {
+            int d, m, y;
+            if (!parseDate(loan.getBorrowDate(), d, m, y) || !parseDate(loan.getDueDate(), d, m, y) ||
+                (loan.getIsReturned() && !parseDate(loan.getReturnDate(), d, m, y)))
+                throw std::runtime_error("Phieu muon " + loan.getRecordId() + " co ngay khong hop le");
+
+            // Ma moi phai lon hon moi ma PMxxx da co
+            int number = 0;
+            char first = 0, second = 0;
+            std::istringstream idStream(loan.getRecordId());
+            if (!(idStream >> first >> second >> number) || first != 'P' || second != 'M' ||
+                number < 1 || !idStream.eof())
+                throw std::runtime_error("Ma phieu muon khong hop le: " + loan.getRecordId());
+            if (number >= newNextLoanNumber)
+                newNextLoanNumber = number + 1;
+        }
+    }
+    catch (const std::runtime_error &e)
+    {
+        std::cout << " [Loi] " << e.what() << "\n       Du lieu hien tai duoc giu nguyen.\n";
+        return;
+    }
+
+    resources.swap(newResources);
+    members.swap(newMembers);
+    loans.swap(newLoans);
+    std::swap(reservations, newReservations);
+    totalFinesCollected = newFines;
+    nextLoanNumber = newNextLoanNumber;
+    syncedWithFile = true;
+    std::cout << "\n[OK] Da tai " << resources.size() << " tai nguyen, " << members.size() << " doc gia, "
+              << loans.size() << " phieu muon tu " << storage.getFilePath() << "\n";
 }
 
 // =====================================================================

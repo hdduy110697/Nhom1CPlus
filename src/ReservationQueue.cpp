@@ -47,6 +47,18 @@ bool ReservationQueue::isMemberInQueue(const std::string& resourceId, const std:
     return false;
 }
 
+std::vector<std::string> ReservationQueue::getMemberIds(const std::string& resourceId) const {
+    std::vector<std::string> ids;
+    std::map<std::string, std::queue<AbstractMember*> >::const_iterator it = queues.find(resourceId);
+    if (it == queues.end()) return ids;
+    std::queue<AbstractMember*> copy = it->second;
+    while (!copy.empty()) {
+        ids.push_back(copy.front()->getMemberID());
+        copy.pop();
+    }
+    return ids;
+}
+
 void ReservationQueue::displayQueue(const std::string& resourceId) const {
     std::map<std::string, std::queue<AbstractMember*> >::const_iterator it = queues.find(resourceId);
     if (it == queues.end() || it->second.empty()) {

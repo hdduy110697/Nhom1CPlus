@@ -1,4 +1,5 @@
 #include "LoanManager.h"
+#include "AbstractLibraryResource.h"
 #include "AbstractMember.h"
 #include "ReservationQueue.h"
 #include <sstream>
@@ -17,14 +18,15 @@ std::string LoanManager::generateNextRecordId() {
 }
 
 bool LoanManager::borrowResource(AbstractMember* member,
-                                 const std::string& resourceId,
+                                 AbstractLibraryResource* resource,
                                  const std::string& borrowDate,
                                  const std::string& dueDate,
                                  ReservationQueue* reservationQueue) {
-    if (member == nullptr || resourceId.empty()) {
-        std::cout << " [Loi] Thong tin doc gia hoac ma tai nguyen khong hop le.\n";
+    if (member == nullptr || resource == nullptr) {
+        std::cout << " [Loi] Thong tin doc gia hoac tai nguyen khong hop le.\n";
         return false;
     }
+    const std::string& resourceId = resource->getId();
 
     // 1. Kiem tra han muc muon toi da cua doc gia (AbstractMember::canBorrow)
     if (!member->canBorrow()) {
@@ -33,10 +35,10 @@ bool LoanManager::borrowResource(AbstractMember* member,
         return false;
     }
 
-    // 2. Kiem tra tai nguyen co dang duoc muon khong
-    if (isResourceOnLoan(resourceId)) {
-        std::cout << " [!] Tai nguyen \"" << resourceId
-                  << "\" hien dang duoc muon. Ban co the dat truoc trong hang cho.\n";
+    // 2. Kiem tra tai nguyen con ban nao san sang khong
+    if (!resource->getIsAvailable()) {
+        std::cout << " [!] Tat ca cac ban cua tai nguyen \"" << resourceId
+                  << "\" dang duoc muon. Ban co the dat truoc trong hang cho.\n";
         if (reservationQueue != nullptr) {
             if (!reservationQueue->isMemberInQueue(resourceId, member->getMemberID())) {
                 reservationQueue->enqueue(resourceId, member);
@@ -65,8 +67,10 @@ bool LoanManager::borrowResource(AbstractMember* member,
     LoanRecord record(newId, member->getMemberID(), resourceId, borrowDate, dueDate, "", false);
     loanRecords.push_back(record);
 
-    // 5. Cap nhat so luong tai nguyen dang muon cua doc gia
+    // 5. Cap nhat so luong dang muon cua doc gia va so ban con lai
     member->increaseBorrowed();
+    resource->setIsAvailable(false);
+    resource->incrementBorrowCount();
 
     std::cout << "\n[OK] Da lap phieu muon " << newId << " cho doc gia "
               << member->getName() << ". Han tra: " << dueDate << "\n";
@@ -75,6 +79,7 @@ bool LoanManager::borrowResource(AbstractMember* member,
 
 bool LoanManager::returnResource(const std::string& recordId,
                                  AbstractMember* member,
+                                 AbstractLibraryResource* resource,
                                  const std::string& returnDate,
                                  ReservationQueue* reservationQueue) {
     LoanRecord* record = findRecordById(recordId);
@@ -88,11 +93,22 @@ bool LoanManager::returnResource(const std::string& recordId,
         return false;
     }
 
-    // Kiem tra rang buoc: neu truyen con tro member thi phai khop voi memberId cua phieu muon
-    if (member != nullptr && member->getMemberID() != record->getMemberId()) {
+    if (member == nullptr || resource == nullptr) {
+        std::cout << " [Loi] Thong tin doc gia hoac tai nguyen khong hop le.\n";
+        return false;
+    }
+
+    // Kiem tra rang buoc: doc gia va tai nguyen phai khop voi phieu muon
+    if (member->getMemberID() != record->getMemberId()) {
         std::cout << " [Loi] Doc gia " << member->getMemberID()
                   << " khong phai nguoi dung ten phieu muon " << recordId
                   << " (chu phieu: " << record->getMemberId() << ").\n";
+        return false;
+    }
+    if (resource->getId() != record->getResourceId()) {
+        std::cout << " [Loi] Tai nguyen " << resource->getId()
+                  << " khong khop voi phieu muon " << recordId
+                  << " (tai nguyen: " << record->getResourceId() << ").\n";
         return false;
     }
 
@@ -100,10 +116,9 @@ bool LoanManager::returnResource(const std::string& recordId,
     record->setReturnDate(returnDate);
     record->setIsReturned(true);
 
-    // 2. Giam bo dem tai nguyen dang muon cua doc gia
-    if (member != nullptr) {
-        member->decreaseBorrowed();
-    }
+    // 2. Giam bo dem cua doc gia va tra lai mot ban
+    member->decreaseBorrowed();
+    resource->setIsAvailable(true);
 
     std::cout << "\n[OK] Da ghi nhan tra tai nguyen cho phieu " << recordId << ".\n";
 

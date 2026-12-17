@@ -6,7 +6,7 @@
 #include <iostream>
 #include "LoanRecord.h"
 
-// Forward declarations giup doc lap hoan toan voi TV1, TV2, TV4
+class AbstractLibraryResource;
 class AbstractMember;
 class ReservationQueue;
 
@@ -24,22 +24,24 @@ public:
 
     // Nghiep vu muon tai nguyen:
     // - Kiem tra member->canBorrow()
-    // - Kiem tra tai nguyen co dang bi muon hay khong (isResourceOnLoan)
+    // - Kiem tra tai nguyen con ban san sang hay khong (resource->getIsAvailable)
     // - Kiem tra hang cho dat truoc (ReservationQueue): chi uu tien nguoi dung dau hang
-    // - Tao LoanRecord moi, goi member->increaseBorrowed()
+    // - Tao LoanRecord moi, goi member->increaseBorrowed(), giam mot ban co san
     bool borrowResource(AbstractMember* member,
-                        const std::string& resourceId,
+                        AbstractLibraryResource* resource,
                         const std::string& borrowDate,
                         const std::string& dueDate,
                         ReservationQueue* reservationQueue = nullptr);
 
     // Nghiep vu tra tai nguyen:
     // - Xac thuc recordId ton tai va chua tra
-    // - Kiem tra rang buoc member (neu truyen vao) phai khop voi record->getMemberId()
-    // - Cap nhat trang thai da tra, ngay tra va goi member->decreaseBorrowed()
+    // - member va resource phai khop voi phieu muon (bat buoc, de so dem luon dung)
+    // - Cap nhat trang thai da tra, ngay tra, goi member->decreaseBorrowed(), tra lai mot ban
+    // - Tien phat khong tinh o day: dung FineCalculator
     // - Thong bao cho nguoi tiep theo trong ReservationQueue (neu co)
     bool returnResource(const std::string& recordId,
                         AbstractMember* member,
+                        AbstractLibraryResource* resource,
                         const std::string& returnDate,
                         ReservationQueue* reservationQueue = nullptr);
 
@@ -50,6 +52,7 @@ public:
 
     // Truy van & Ho tro luu tru (StorageService)
     LoanRecord* findRecordById(const std::string& recordId);
+    // Co it nhat mot ban dang duoc muon (khong co nghia la da het ban)
     bool isResourceOnLoan(const std::string& resourceId) const;
     std::vector<LoanRecord> getActiveLoansByMember(const std::string& memberId) const;
     const std::vector<LoanRecord>& getAllRecords() const;

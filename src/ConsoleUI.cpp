@@ -1,4 +1,7 @@
 #include "ConsoleUI.h"
+#include "Book.h"
+#include "EBook.h"
+#include "Journal.h"
 #include "StudentMember.h"
 #include "FacultyMember.h"
 
@@ -8,6 +11,14 @@
 #include <cstdlib>
 #include <ctime>
 #include <sstream>
+#include <stdexcept>
+#include <utility>
+
+namespace
+{
+const int MAX_YEAR = 2100;
+const double MIN_FILE_SIZE_MB = 0.01;
+}
 
 const double ConsoleUI::FINE_PER_DAY = 5000.0;
 const int ConsoleUI::EXTEND_DAYS = 7;
@@ -192,7 +203,7 @@ void ConsoleUI::displayLoanTableHeader() const
 }
 
 // =====================================================================
-//  1. Menu Tai nguyen (cho Module TV1)
+//  1. Menu Tai nguyen (Module TV1: Book / EBook / Journal)
 // =====================================================================
 void ConsoleUI::resourceManagementMenu()
 {
@@ -208,12 +219,210 @@ void ConsoleUI::resourceManagementMenu()
         std::cout << "-----------------------------------------------------------\n";
 
         int choice = getIntInput("Chon chuc nang (0-4): ", 0, 4);
-        if (choice == 0)
+        switch (choice)
+        {
+        case 0:
             return;
-
-        std::cout << "\n[Chuc nang dang cho Module Resource cua Thanh vien 1 (feature/resource-hierarchy)...]\n";
+        case 1:
+            addResource();
+            break;
+        case 2:
+            updateResource();
+            break;
+        case 3:
+            removeResource();
+            break;
+        case 4:
+            listResources();
+            break;
+        }
         pauseScreen();
     }
+}
+
+void ConsoleUI::addResource()
+{
+    std::cout << "\n  1. Sach in (Book)\n  2. Sach dien tu (EBook)\n  3. Tap chi (Journal)\n  0. Huy\n";
+    int type = getIntInput("Loai tai nguyen (0-3): ", 0, 3);
+    if (type == 0)
+        return;
+
+    std::string id = getStringInput("Ma tai nguyen: ");
+    if (findResource(id) != nullptr)
+    {
+        std::cout << " [Loi] Ma tai nguyen \"" << id << "\" da ton tai.\n";
+        return;
+    }
+    std::string title = getStringInput("Tieu de: ");
+    std::string author = getStringInput("Tac gia: ");
+    int year = getIntInput("Nam xuat ban: ", 1, MAX_YEAR);
+    std::string genre = getStringInput("The loai: ");
+    int copies = getIntInput("So ban: ", 1);
+    std::string code = getStringInput(type == 3 ? "ISSN: " : "ISBN: ");
+
+    try
+    {
+        std::unique_ptr<AbstractLibraryResource> resource;
+        if (type == 1)
+            resource.reset(new Book(id, title, author, year, genre, copies, code));
+        else if (type == 2)
+        {
+            double fileSize = getDoubleInput("Dung luong (MB): ", MIN_FILE_SIZE_MB);
+            resource.reset(new EBook(id, title, author, year, genre, copies, code, fileSize));
+        }
+        else
+            resource.reset(new Journal(id, title, author, year, genre, copies, code));
+        resources.push_back(std::move(resource));
+    }
+    catch (const std::invalid_argument &e)
+    {
+        std::cout << " [Loi] Du lieu khong hop le: " << e.what() << "\n";
+        return;
+    }
+    std::cout << "\n[OK] Da them tai nguyen:\n";
+    printResource(*resources.back());
+}
+
+void ConsoleUI::updateResource()
+{
+    std::string id = getStringInput("Ma tai nguyen can cap nhat: ");
+    AbstractLibraryResource *current = findResource(id);
+    if (current == nullptr)
+    {
+        std::cout << " [Loi] Khong tim thay tai nguyen \"" << id << "\".\n";
+        return;
+    }
+    printResource(*current);
+
+    const Book *book = dynamic_cast<const Book *>(current);
+    const EBook *ebook = dynamic_cast<const EBook *>(current);
+    const Journal *journal = dynamic_cast<const Journal *>(current);
+
+    std::string title = current->getTitle();
+    std::string author = current->getAuthor();
+    int year = current->getYear();
+    std::string genre = current->getGenre();
+    int copies = current->getTotalCopies();
+    std::string code = book ? book->getISBN() : ebook ? ebook->getISBN() : journal->getISSN();
+    double fileSize = ebook ? ebook->getFileSizeMB() : 0.0;
+    const int onLoan = current->getTotalCopies() - current->getAvailableCopies();
+
+    std::cout << "\n  1. Tieu de\n  2. Tac gia\n  3. Nam xuat ban\n  4. The loai\n  5. So ban\n  6. "
+              << (journal ? "ISSN" : "ISBN") << "\n";
+    if (ebook)
+        std::cout << "  7. Dung luong (MB)\n";
+    std::cout << "  0. Huy\n";
+
+    switch (getIntInput("Chon thong tin can sua: ", 0, ebook ? 7 : 6))
+    {
+    case 0:
+        return;
+    case 1:
+        title = getStringInput("Tieu de moi: ");
+        break;
+    case 2:
+        author = getStringInput("Tac gia moi: ");
+        break;
+    case 3:
+        year = getIntInput("Nam xuat ban moi: ", 1, MAX_YEAR);
+        break;
+    case 4:
+        genre = getStringInput("The loai moi: ");
+        break;
+    case 5:
+        // Tong so ban khong duoc it hon so ban dang cho muon
+        copies = getIntInput("So ban moi: ", onLoan > 0 ? onLoan : 1);
+        break;
+    case 6:
+        code = getStringInput(journal ? "ISSN moi: " : "ISBN moi: ");
+        break;
+    case 7:
+        fileSize = getDoubleInput("Dung luong moi (MB): ", MIN_FILE_SIZE_MB);
+        break;
+    }
+
+    try
+    {
+        // Lop tai nguyen khong co setter -> tao doi tuong moi roi thay the doi tuong cu
+        std::unique_ptr<AbstractLibraryResource> updated;
+        if (book)
+            updated.reset(new Book(id, title, author, year, genre, copies, code));
+        else if (ebook)
+            updated.reset(new EBook(id, title, author, year, genre, copies, code, fileSize));
+        else
+            updated.reset(new Journal(id, title, author, year, genre, copies, code));
+
+        // Giu nguyen so ban dang cho muon va tong luot muon
+        for (int i = 0; i < onLoan; ++i)
+            updated->setIsAvailable(false);
+        for (unsigned long long i = 0; i < current->getBorrowCount(); ++i)
+            updated->incrementBorrowCount();
+
+        for (auto &resource : resources)
+            if (resource.get() == current)
+            {
+                resource = std::move(updated);
+                break;
+            }
+    }
+    catch (const std::invalid_argument &e)
+    {
+        std::cout << " [Loi] Du lieu khong hop le: " << e.what() << "\n";
+        return;
+    }
+    std::cout << "\n[OK] Da cap nhat tai nguyen:\n";
+    printResource(*findResource(id));
+}
+
+void ConsoleUI::removeResource()
+{
+    std::string id = getStringInput("Ma tai nguyen can xoa: ");
+    const AbstractLibraryResource *resource = findResource(id);
+    if (resource == nullptr)
+    {
+        std::cout << " [Loi] Khong tim thay tai nguyen \"" << id << "\".\n";
+        return;
+    }
+    if (isResourceOnLoan(id))
+    {
+        std::cout << " [Loi] Tai nguyen dang duoc muon, khong the xoa.\n";
+        return;
+    }
+    if (!reservations.isEmpty(id))
+    {
+        std::cout << " [Loi] Tai nguyen dang co nguoi dat truoc, khong the xoa.\n";
+        return;
+    }
+    printResource(*resource);
+    if (getIntInput("Xac nhan xoa? (1 = Xoa, 0 = Huy): ", 0, 1) == 0)
+        return;
+
+    for (auto it = resources.begin(); it != resources.end(); ++it)
+        if (it->get() == resource)
+        {
+            resources.erase(it);
+            break;
+        }
+    std::cout << "\n[OK] Da xoa tai nguyen \"" << id << "\".\n";
+}
+
+void ConsoleUI::listResources() const
+{
+    if (resources.empty())
+    {
+        std::cout << "  (Chua co tai nguyen nao)\n";
+        return;
+    }
+    for (const auto &resource : resources)
+        printResource(*resource);
+}
+
+void ConsoleUI::printResource(const AbstractLibraryResource &resource)
+{
+    // Dung bo dem rieng de khong bi anh huong boi setprecision(0) da dat tren std::cout
+    std::ostringstream oss;
+    resource.displayInfo(oss); // Da hinh: moi loai tai nguyen tu hien thi
+    std::cout << "  " << oss.str() << "\n";
 }
 
 // =====================================================================
@@ -390,9 +599,15 @@ void ConsoleUI::borrowResource()
     }
 
     std::string resourceId = getStringInput("Ma tai nguyen: ");
-    if (isResourceOnLoan(resourceId))
+    AbstractLibraryResource *resource = findResource(resourceId);
+    if (resource == nullptr)
     {
-        std::cout << " [!] Tai nguyen dang duoc muon. Ban co the dat truoc o Menu 4.\n";
+        std::cout << " [Loi] Khong tim thay tai nguyen. Hay them o Menu 1 truoc.\n";
+        return;
+    }
+    if (!resource->getIsAvailable())
+    {
+        std::cout << " [!] Tat ca cac ban dang duoc muon. Ban co the dat truoc o Menu 4.\n";
         return;
     }
     // Neu co hang cho, chi nguoi dung dau hang moi duoc muon
@@ -413,6 +628,8 @@ void ConsoleUI::borrowResource()
 
     loans.push_back(LoanRecord(idStream.str(), memberId, resourceId, borrowDate, dueDate));
     m->increaseBorrowed();
+    resource->setIsAvailable(false); // giam mot ban co san
+    resource->incrementBorrowCount();
 
     std::cout << "\n[OK] Da lap phieu muon " << idStream.str() << ". Han tra: " << dueDate << "\n";
 }
@@ -447,6 +664,10 @@ void ConsoleUI::returnResource()
     AbstractMember *m = findMember(loan->getMemberId());
     if (m != nullptr)
         m->decreaseBorrowed();
+
+    AbstractLibraryResource *resource = findResource(loan->getResourceId());
+    if (resource != nullptr)
+        resource->setIsAvailable(true); // tra lai mot ban
 
     int lateDays = daysBetween(loan->getDueDate(), returnDate);
     if (lateDays > 0)
@@ -548,9 +769,15 @@ void ConsoleUI::reserveResource()
         return;
     }
     std::string resourceId = getStringInput("Ma tai nguyen can dat truoc: ");
-    if (!isResourceOnLoan(resourceId))
+    const AbstractLibraryResource *resource = findResource(resourceId);
+    if (resource == nullptr)
     {
-        std::cout << " [!] Tai nguyen hien khong bi muon, ban co the muon truc tiep o Menu 3.\n";
+        std::cout << " [Loi] Khong tim thay tai nguyen.\n";
+        return;
+    }
+    if (resource->getIsAvailable())
+    {
+        std::cout << " [!] Tai nguyen van con ban san sang, ban co the muon truc tiep o Menu 3.\n";
         return;
     }
     if (reservations.isMemberInQueue(resourceId, memberId))
@@ -628,6 +855,14 @@ void ConsoleUI::showStatistics() const
 // =====================================================================
 //  Tra cuu noi bo
 // =====================================================================
+AbstractLibraryResource *ConsoleUI::findResource(const std::string &resourceId) const
+{
+    for (const auto &resource : resources)
+        if (resource->getId() == resourceId)
+            return resource.get();
+    return nullptr;
+}
+
 AbstractMember *ConsoleUI::findMember(const std::string &memberId) const
 {
     for (const auto &m : members)

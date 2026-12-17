@@ -17,7 +17,7 @@ g++ -std=c++17 -Wall -Wextra -Iinclude src/*.cpp -o SmartLibrary
 ## Trạng thái tích hợp module
 | Module | Nhánh | Trạng thái trong ConsoleUI |
 | --- | --- | --- |
-| TV1 Resource (Book, EBook, Journal) | feature/resource-hierarchy | Chờ code (menu 1 placeholder) |
+| TV1 Resource (Book, EBook, Journal) | feature/resource-hierarchy | Đã nối (menu 1, 3, 4) |
 | TV2 Member (AbstractMember, Student, Faculty) | feature/member-hierarchy | Đã nối (menu 2) |
 | TV3 Borrow/Return (LoanRecord, Fine) | feature/borrow-return-engine | Đã nối (menu 3) |
 | TV4 Search & Reservation (ReservationQueue) | feature/search-queue-system | Đã nối đặt trước; Search chờ code |
